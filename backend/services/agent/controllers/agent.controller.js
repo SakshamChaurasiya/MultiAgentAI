@@ -14,10 +14,14 @@ export const agent = async (req, res) => {
 
         const response = result.aiResponse;
 
+        await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
+            conversationId, role: "assistant", content: response
+        });
+
         return res.status(200).json(response);
 
     } catch (error) {
-        console.log("Error in agent contorller in agent service: ", agent);
+        console.error("Error in agent controller in agent service:", error);
         return res.status(500).json({ message: "Internal Server Error" });
     }
 }
