@@ -5,15 +5,16 @@ import { addMessage } from "../config/memory.js";
 
 export const agent = async (req, res) => {
     try {
-        const { prompt, conversationId } = req.body;
-        // redis.del(`messages-${conversationId}`)
+        const { prompt, conversationId, agent } = req.body;
+
 
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
             conversationId, role: "user", content: prompt
         });
         const result = await graph.invoke({
             prompt,
-            conversationId
+            conversationId,
+            agent
         });
 
         const response = result.aiResponse;
