@@ -17,15 +17,18 @@ export const agent = async (req, res) => {
             agent
         });
 
-        const response = result.aiResponse;
+
         await addMessage(conversationId, "user", prompt);
-        await addMessage(conversationId, "assistant", response);
+        await addMessage(conversationId, "assistant", result.aiResponse);
 
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
-            conversationId, role: "assistant", content: response
+            conversationId, role: "assistant", content: result.aiResponse, images: result.images
         });
 
-        return res.status(200).json(response);
+        return res.status(200).json({
+            answer: result.aiResponse,
+            images: result.images
+        });
 
     } catch (error) {
         console.error("Error in agent controller in agent service:", error);
