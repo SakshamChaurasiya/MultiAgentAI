@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import sendMessage from '../features/sendMessage';
 import { createConversation } from "../features/createConversation";
 import { useDispatch, useSelector } from 'react-redux';
-import { addMessage, setMessages } from "../redux/messageSlice";
+import { addMessage, setArtifacts, setMessages } from "../redux/messageSlice";
 import { addConversation, setConvTitle, setSelectedConversation } from '../redux/conversationSlice';
 import { updateConversation } from '../features/updateConversation';
 
@@ -17,6 +17,7 @@ function ChatInput() {
   const handleSendMessage = async () => {
     let conversation = selectedConversation
     if (!conversation) {
+      dispatch(setMessages([]))
       const conv = await createConversation();
       dispatch(setSelectedConversation(conv))
       dispatch(addConversation(conv))
@@ -37,6 +38,7 @@ function ChatInput() {
     dispatch(addMessage({ role: "user", content: value.trim() }));
     setValue("");
     const data = await sendMessage(payload);
+    dispatch(setArtifacts(data.artifacts || []))
     dispatch(addMessage({ role: "assistant", content: data?.answer, images: data?.images }));
     console.log(data);
   }
@@ -83,7 +85,7 @@ function ChatInput() {
       <div className='flex flex-col gap-2 bg-white/[0.03] border border-white/[0.07] rounded-2xl px-4 pt-3.5 pb-3'>
 
         <div
-          className='flex w-full min-w-0 flex-nowrap gap-2 overflow-x-auto py-1'
+          className='flex w-full min-w-0 flex-wrap gap-2 py-1'
         >
           {agents.map((agent) => {
             const isActive = selectedAgent === agent.label
