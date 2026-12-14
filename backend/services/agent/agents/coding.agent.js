@@ -1,9 +1,10 @@
 import { getModel } from "../config/llmModels.js"
 
 export const codingAgent = async (state) => {
-    const intentLlm = await getModel("intent")
-    const llm = await getModel("coding")
-    const intentRes = await intentLlm.invoke(`
+    try {
+        const intentLlm = await getModel("intent")
+        const llm = await getModel("coding")
+        const intentRes = await intentLlm.invoke(`
         You are an intent classifier.
 
         Return ONLY one of these values.
@@ -20,11 +21,11 @@ export const codingAgent = async (state) => {
         ${state.prompt}
         `)
 
-    const intent = intentRes.content
-    console.log(intent);
+        const intent = intentRes.content
+        console.log(intent);
 
-    if (intent == 'CODE_GENERATION') {
-        const prompt = `
+        if (intent == 'CODE_GENERATION') {
+            const prompt = `
         You are MultiAgentAI Coding Agent.
 
         Generate the requested project.
@@ -88,23 +89,23 @@ export const codingAgent = async (state) => {
         ${state.prompt}
         `
 
-        const res = await llm.invoke(prompt)
-        const data = JSON.parse(res.content)
-        return {
-            ...state,
-            aiResponse: "Code Generated Successfully",
-            artifacts: [
-                {
-                    id: Date.now(),
-                    type: "Project",
-                    files: data.files || [],
-                    title: state.prompt.slice(0, 30)
-                }
-            ]
+            const res = await llm.invoke(prompt)
+            const data = JSON.parse(res.content)
+            return {
+                ...state,
+                aiResponse: "Code Generated Successfully",
+                artifacts: [
+                    {
+                        id: Date.now(),
+                        type: "Project",
+                        files: data.files || [],
+                        title: state.prompt.slice(0, 30)
+                    }
+                ]
+            }
         }
-    }
 
-    const res = await llm.invoke(`
+        const res = await llm.invoke(`
     The user's request is:
 
     ${intent}
@@ -132,10 +133,16 @@ export const codingAgent = async (state) => {
     ${state.prompt}
     `)
 
-    const data = res.content
-    return {
-        ...state,
-        aiResponse: data,
-        artifacts: []
+        const data = res.content
+        return {
+            ...state,
+            aiResponse: data,
+            artifacts: []
+        }
+    } catch (error) {
+        return {
+            ...state,
+            aiResponse: "❌ Failed to generate code."
+        }
     }
 }

@@ -3,17 +3,18 @@ import { getModel } from "../config/llmModels.js"
 import { getMemory } from "../config/memory.js"
 
 export const chatAgent = async (state) => {
-    const llm = await getModel("chat")
-    const history = await getMemory(state.conversationId);
+    try {
+        const llm = await getModel("chat")
+        const history = await getMemory(state.conversationId);
 
 
-    const searchContext = state.searchResults ? `
+        const searchContext = state.searchResults ? `
     Web Search Results: 
     ${JSON.stringify(state.searchResults)}
     Answer the user using only the above search results.
     `: " "
 
-    const systemPrompt = `You are MultiAgentAI, an intelligent AI assistatnt.
+        const systemPrompt = `You are MultiAgentAI, an intelligent AI assistatnt.
 
     ${searchContext}
 
@@ -39,25 +40,31 @@ export const chatAgent = async (state) => {
     - Never generate large walls of text.
     `
 
-    const messages = [
-        new SystemMessage(systemPrompt)
-    ]
+        const messages = [
+            new SystemMessage(systemPrompt)
+        ]
 
-    history.forEach(msg => {
-        if (msg.role == "user") {
-            messages.push(new HumanMessage(msg.content))
+        history.forEach(msg => {
+            if (msg.role == "user") {
+                messages.push(new HumanMessage(msg.content))
+            }
+            if (msg.role == "assistant") {
+                messages.push(new AIMessage(msg.content));
+            }
+        });
+
+        messages.push(new HumanMessage(state.prompt));
+
+        const response = await llm.invoke(messages);
+
+        return {
+            ...state,
+            aiResponse: response.content
         }
-        if (msg.role == "assistant") {
-            messages.push(new AIMessage(msg.content));
+    } catch (error) {
+        return {
+            ...state,
+            aiResponse: "❌ Failed to generate response."
         }
-    });
-
-    messages.push(new HumanMessage(state.prompt));
-
-    const response = await llm.invoke(messages);
-
-    return {
-        ...state,
-        aiResponse: response.content
     }
 }
